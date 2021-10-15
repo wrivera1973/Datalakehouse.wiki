@@ -1,0 +1,399 @@
+Construya un lago de datos usando los Servicios Gestionados de IBM sin Servidor “ServerLess” 
+
+
+ 
+
+
+
+Elaborado por: Wilson Rivera 
+			  Software Technical Architect
+			  wrivera@co.ibm.com 
+Fecha: 12-10-2021  
+Tabla de Contenido
+Introduccion	3
+Casos de uso Cloud Data Lake	3
+Laboratorio 1: Crear el lago de Datos	7
+Paso 1:	8
+Paso 2:	9
+Paso 3:	15
+Paso 4:	17
+Laboratorio 2: Integrar Watson Studio y SQL Query	19
+Paso 1:	19
+Paso 2	22
+
+ 
+Introduccion 
+
+Data Lake
+
+
+Las definiciones del término lago de datos varían, pero en el contexto de este tutorial, un lago de datos es un enfoque para almacenar datos en su formato nativo para uso organizacional. Con ese fin, creará un lago de datos para su organización utilizando Object Storage. Al combinar Object Storage y SQL Query, los analistas de datos pueden consultar los datos desde donde se encuentran utilizando SQL. También aprovechará el servicio SQL Query en un Jupyter Notebook para realizar un análisis simple. Cuando haya terminado, permita que los usuarios no técnicos descubran sus propios conocimientos.
+
+Casos de uso Cloud Data Lake 
+Big data log análisis
+
+Crear y ejecutar flujos y análisis de datos que vienen de una aplicación que puede ejecutar millones de transacciones o eventos, estos mensajes o registros pueden ser procesador con todo el poder de SQL Query e IBM Cloud Object Storage que proporcionará toda la escalabilidad y elasticidad fluidas para un almacenamiento económico y duradero.
+
+ 
+Construcción de un Data Lake 
+
+Construir un repositorio o lago de Datos en IBM Cloud le permitirá a cualquier cliente guardar los datos en formatos nativos (CSV, PARQUET, ORC, JSON, entre otros ) con la ventaja de poder consultarlos al instante, no requiere crear esquemas de tablas en un primer lugar y adicionalmente no se requiere configuración de servidor ni tampoco un ETL.
+
+ 
+Objetivos
+•	Utilizar Object Storage para almacenar archivos de datos sin formato
+•	Consultar datos directamente desde Object Storage mediante SQL Query
+•	Perfilar y analizar datos en IBM Watson™ Studio
+ 
+Data Pipelines o Flujos de Datos 
+
+En este caso de uso el cliente podrá ejecutar flujos de datos altamente paralelizadas desde IBM Cloud Object Storage a bases de datos de IBM Cloud como IBM Db2® Warehouse o Db2 on Cloud. Conectar su base de datos en la nube a su lago de datos puede ayudarlo a obtener un control más preciso sobre la calidad y el ciclo de vida de los datos o en algunos casos ampliar en análisis de datos para que responda a nivel de procesamiento especifico dentro de un Data Warehouse.
+
+ 
+
+
+Objetivos 
+
+•	Utilizar Object Storage para almacenar archivos de datos sin formato
+•	Consultar datos directamente desde Object Storage mediante SQL Query
+•	Enviar datos a un Data Warehouse que responda a una necesidad especifica del cliente
+
+
+ 
+Consolidación de Bases de Datos 
+
+En este caso de uso les permitirá a los clientes mover las bases de datos locales (On-premise) a IBM Cloud Object Storage, inicialmente el caso simplemente puede obedecer para analizar, explorar datos de forma consolidada, en otras ocasiones los clientes pueden estar pensando mejorar los costos de licenciamiento y migrar a la nube. Identifique conjuntos de datos relevantes con SQL Query y envíelos a bases de datos de código abierto.
+
+ 
+Objetivos 
+
+•	Utilizar Object Storage para almacenar archivos de datos sin formato
+•	Consultar datos directamente desde Object Storage mediante SQL Query
+•	Enviar datos a un repositorio Open Source como PosgreSQL.
+
+ 
+Laboratorio 1: Crear el lago de Datos
+Guía para construir Data Lake en IBM Cloud 
+
+Objetivos
+
+
+•	Utilice Object Storage para almacenar archivos de datos sin procesar
+•	Consultar datos directamente desde Object Storage usando SQL Query
+•	Refine y analice datos en IBM Watson ™ Studio
+
+ 
+1.	Los datos crudos se almacenan en Object Storage.
+2.	Los datos se reducen, se mejoran o refinan con SQL Query.
+3.	El análisis de datos se realiza en Watson Studio.
+4.	Los usuarios no técnicos acceden a los datos a través de aplicaciones.
+5.	Los datos refinados se extraen del almacenamiento de objetos.
+
+Antes de que empieces a desarrollar este tutorial, por favor instale los siguientes requerimientos: 
+IBM Cloud CLI.
+Encontrará instrucciones para descargar e instalar estas herramientas para su entorno operativo en la guía Introducción a los tutoriales.
+https://github.com/IBM-Cloud/ibm-cloud-cli-release/releases/latest.
+Opcionalmente:
+Instale Aspera Connect para cargar datos a alta velocidad en Object Storage.
+http://downloads.asperasoft.com/connect2/?_ga=2.253976385.837114702.1632838292-605982983.1631046142
+
+Paso 1: 
+Crear servicios vía línea de comando (Alternativa para crear los servicios en la consola)
+En esta sección, creará los servicios necesarios para construir su lago de datos.
+1.	Inicie sesión en IBM Cloud a través de la línea de comandos y apunte a su cuenta de Cloud Foundry. Consulte Introducción a la CLI.
+$ ibmcloud login
+$ ibmcloud target –cf
+2.	Inicialice el grupo de recursos predeterminado utilizado por la línea de comando enumerando los grupos de recursos y estableciendo el predeterminado.
+$ ibmcloud resource groups
+$ ibmcloud target -g <your-default-resource-group>
+3.	Cree una instancia de Object Storage. Si ya tiene una instancia de almacenamiento de objetos con un plan lite, utilice un plan estándar en lugar de un Lite.
+$ ibmcloud resource service-instance-create data-lake-cos cloud-object-storage lite global
+4.	Cree una instancia de SQL Query. Reemplace us-south por su región, si es necesario.
+$ ibmcloud resource service-instance-create data-lake-sql sql-query lite us-south
+5.	Cree una instancia de Watson Studio.
+$ ibmcloud resource service-instance-create data-lake-studio data-science-experience free-v1 us-south
+
+Paso 2: 
+Carga de datos y creación de los servicios vía consola web de IBM Cloud
+
+En esta sección, cargará datos en un depósito de almacenamiento de objetos (Object Storage). Puede hacer esto usando la carga por medio de HTTP o utilizar el servicio de transferencia de alta velocidad en la nube Aspera. El servicio de transferencia de alta velocidad en la nube protege los datos a medida que se cargan en el almacenamiento y puede reducir en gran medida el tiempo de transferencia.
+Descargue los datos de colisión de tráfico de la ciudad de Los Ángeles del archivo CSV de 2010. El archivo tiene 100 MB y puede tardar unos minutos en descargarse.
+ Traffic Collision Data from 2010
+https://data.lacity.org/api/views/d5tf-ez2w/rows.csv?accessType=DOWNLOAD
+En su navegador, acceda a la instancia del servicio data-lake-cos desde la Lista de recursos en la sección de almacenamiento.
+
+En paso 1, vimos como crear los servicios del lago de Datos desde la línea de comando del cliente “IBM Cloud” 	que se instalo previamente para efectos de agilizar este laboratorio, pero de igual forma se anexo los links de donde se puede bajar e instalar el cliente de “IBM Cloud” 
+
+Adicionalmente vamos a crear el servicio de “Object Storage” desde la consola de IBM Cloud.
+
+1.	Ingresar a la consola de IBM Cloud con el usuario de la cuenta previamente registrado.
+
+ 
+
+2.	Seleccionar el plan de facturación y asignar un nombre al Servicio. 
+  
+
+3.	Crea un nuevo depósito (Bucked/Carpeta) para almacenar datos.
+
+Haz clic en Crear un depósito.
+
+ 
+
+4.	Seleccione depósito personalizado.
+
+ 
+
+5.	Seleccione Regional en el menú desplegable Resiliencia y Clase de almacenamiento, selecciones “Stamdard” 
+ 
+
+6.	Proporcione un nombre de depósito y haga clic en Crear. Si recibe un error de AccessDenied, intente con un nombre de depósito único.
+ 
+Seleccione Carga estándar para utilizar la transferencia de archivos http regular o seleccione la transferencia de alta velocidad Aspera. Requiere instalación. botón de radio.
+
+ 
+7.	Subir el archivo CSV a Object Storage.
+ 
+
+
+8.	Desde su depósito, haga clic en Cargar> Archivos.
+ 
+En caso de carga de Aspera, haga clic en Instalar Aspera connect> Descargar Connect. Esto descargará el complemento Aspera en su máquina. Una vez que el complemento se haya instalado correctamente. Es posible que deba actualizar el navegador.
+Haga clic en Seleccionar archivos> Examinar y seleccione el archivo CSV descargado anteriormente.
+ 
+Paso 3:
+Como Crear el Servicio de SQL Query desde la plataforma de IBM Cloud
+1.	Buscar el servicio SQL Query 
+ 
+ 
+
+ 
+
+2.	Asignar un nombre al servicio
+ 
+
+3.	Se debe aceptar los términos de la licencia y luego ejecutar la creación del Servicio.
+ 
+ 
+Paso 4:
+
+Consultas al lago de información 
+
+1.	Consulta simple a los datos cargada en los pasos anteriores 
+
+
+
+
+2.	Seleccionar campos específicos del archivo cargado en el paso anterior
+
+
+3.	Crear una tabla en el lago de datos 
+
+
+ 
+
+4.	Insertar datos a la tabla creada 
+
+
+
+
+
+5.	Leer los datos cargados
+
+
+ 
+6.	Crear tablas particionadas
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+ 
+Laboratorio 2: Integrar Watson Studio y SQL Query
+Laboratorio Guiado para Integrar el Lago de Datos con Watson Studio 
+Prerrequisitos: 
+Se debe tener un repositorio creado, previamente fue creado en el ejercicio anterior “data-lake-cos” dentro de este object Storage se creo un bucket (Carpeta), para efectos de esta guía la llame landingzone2 
+Se debe tener cargado el archivo “ Traffic Collision Data from 2010”  con este link lo podrán descargar 
+
+Paso 1:
+Inicie la sesión en su cuenta de IBM Cloud https://cloud.ibm.com/login
+Digite su correo en el campo de IBMid 
+ 
+Luego de la consola, buscar el servicio ya creado en el laboratorio 1 
+ Luego seleccionar el servicio “Data Lake Sql “   
+ 
+
+
+ 
+Dar clic en el botón “Launch SQL Query UI” 
+ 
+Copie y pegue la siguiente sentencia SQL en el área de edición de SQL 
+
+Una vez copie el Query, ejecútelo para comprobar el resultado.
+ 
+Paso 2
+
+Paso para integrar un cuaderno de Jupyter con SQL Query
+En esta sección, va a utilizar el cliente de SQL Query en un cuaderno Jupyter. Con esto se reutilizan los datos almacenados en Object Storage en una herramienta de análisis de datos. La combinación también crea conjuntos de datos que se almacenarán automáticamente en Object Storage y a los que luego pueden acceder las aplicaciones y las herramientas que ofrecen servicio a los usuarios de la línea de negocio.
+1.	Cree un nuevo Jupyter Notebook en Watson Studio.
+•	Acceda a la instancia de servicio data-lake-studio de Watson Studio desde la Lista de recursos.
+ 
+ 
+•	Pulse Proyectos en Navegación rápida y, a continuación, Nuevo proyecto + seguido de Crear un proyecto vacío.
+ 
+ 
+ 
+ 
+
+•	Utilice Proyecto de lago de datos como Nombre.
+•	En Definir almacenamiento, seleccione data-lake-cos.
+•	Pulse Crear.
+ 
+
+•	En el proyecto resultante, pulse Añadir a proyecto y Cuaderno.
+ 
+•	En el separador En blanco, especifique un Cuaderno de lago de datos como Nombre.
+•	Deje el Idioma y el Tiempo de ejecución con los valores predeterminados y pulse Crear cuaderno.
+ 
+2.	Desde el Cuaderno, instale e importe PixieDust e ibmcloudsql añadiendo los mandatos siguientes al indicador de entrada In [ ]: y pulse Ejecutar
+!pip install --user --upgrade pixiedust
+!pip install --user --upgrade ibmcloudsql
+
+
+Ejemplo de como se ve la ejecución 
+ 
+3.	Luego importamos las librerías, Copiar y pegar en el recuadro y luego ejecutar 
+En pantalla podrán ver el resultado de la ejecución, algo similar a la siguiente salida
+ 
+4.	Añada una clave de API de Object Storage al cuaderno de notas. Esto permitirá que los resultados de SQL Query se almacenen en Object Storage.
+•	Añada lo siguiente a la celda siguiente, el indicador In [ ]: y, a continuación, pulse Ejecutar.
+import getpass
+cloud_api_key = getpass.getpass('Enter your IBM Cloud API Key')
+
+Se ve algo similar después de la ejecución 
+ 
+En el terminal, cree una clave de API, ejecutando el siguiente comando
+
+ 
+•	Copie la Clave de API en el portapapeles.
+•	Pegue la clave de API en el recuadro de texto en el cuaderno y pulse la tecla Intro.
+•	También debería guardar la clave de API en un lugar seguro y permanente; el cuaderno no guarda la clave de API.
+5.	Añada el CRN (nombre de recurso de nube) en la instancia de SQL Query del cuaderno.
+•	En la celda siguiente, asigne el CRN a una variable del cuaderno. Copie lo siguiente en el notebook, pero no lo ejecute todavía.
+•	CRN – Cloud Resource Name – Esto es un identificador único para el servicio de SQL Query.
+
+
+En el terminal, copie el CRN de la propiedad ID en el portapapeles.
+
+ 
+ 
+•	Pegue el CRN entre comillas, sustituyendo al valor y, a continuación, pulse Ejecutar.
+ 
+6.	Añada otra variable al cuaderno para especificar el grupo de Object Storage y pulse Ejecutar.
+
+
+
+
+
+El en este caso el Bucket/Depósito lo llame landinzone2, remplácelo por el nombre que le otorgo en el laboratorio 1.
+
+ 
+ 
+
+7.	Especifique los mandatos siguientes en otra celda y pulse Ejecutar para ver el conjunto de resultados. También se añadirá un nuevo archivo accidents/jobid=<id>/<part>.csv* al grupo que incluye el resultado de la sentencia SELECT.
+
+
+sqlClient = ibmcloudsql.SQLQuery(cloud_api_key, sql_crn, sql_cos_endpoint + '/accidents')
+
+data_source = sql_cos_endpoint + "/Traffic_Collision_Data_from_2010_to_Present.csv"
+
+query = """
+ SELECT
+     `Time Occurred` AS time,
+     `Area Name` AS area,
+     `Victim Age` AS age,
+     `Victim Sex` AS sex,
+     `Location` AS location
+ FROM  {}
+ WHERE
+     `Time Occurred` >= 1700 AND `Time Occurred` <= 2000 AND
+     `Victim Age` >= 20 AND `Victim Age` <= 35
+ """.format(data_source)
+
+traffic_collisions = sqlClient.run_sql(query)
+traffic_collisions.head()
+
+
+
+A medida que vamos ejecutando las sentencias podemos esperar una salida como la siguiente.
+
+ 
+
+Visualización de datos mediante PixieDust
+
+En esta sección, visualizará el conjunto de resultados anterior mediante PixieDust y Mapbox para identificar mejor los patrones o puntos de interés correspondientes a incidentes de tráfico.
+1.	Cree una expresión de tabla común para convertir la columna location en columnas latitude y longitude separadas. 
+Ejecute lo siguiente desde otra celda del cuaderno.
+query = """
+ WITH location AS (
+     SELECT
+         id,
+         cast(split(coordinates, ',')[0] as float) as latitude,
+         cast(split(coordinates, ',')[1] as float) as longitude
+     FROM (SELECT
+             `Dr Number` as id,
+             regexp_replace(Location, '[()]', '') as coordinates
+         FROM {0}
+     )
+ )
+ SELECT
+     d.`Dr Number` as id,
+     d.`Date Occurred` as date,
+     d.`Time Occurred` AS time,
+     d.`Area Name` AS area,
+     d.`Victim Age` AS age,
+     d.`Victim Sex` AS sex,
+     l.latitude,
+     l.longitude
+ FROM {0} AS d
+     JOIN
+     location AS l
+     ON l.id = d.`Dr Number`
+ WHERE
+     d.`Time Occurred` >= 1700 AND
+     d.`Time Occurred` <= 2000 AND
+     d.`Victim Age` >= 20 AND
+     d.`Victim Age` <= 35 AND
+     l.latitude != 0.0000 AND
+     l.latitude != 0.0000
+ """.format(data_source)
+
+traffic_location = sqlClient.run_sql(query)
+traffic_location.head()
+
+ 
+Resultado de la ejecución 
+
+ 
+
+En la celda siguiente, Ejecute el mandato display para ver el resultado mediante PixieDust.
+
+
+1.	Añada latitude y longitude a Claves. Añada id y age a Valores. Pulse Aceptar para ver la correlación.
+2.	Pulse Archivo > Guardar para guardar el cuaderno en Object Storage.
+ 
+
+ 
+* ** *** 
